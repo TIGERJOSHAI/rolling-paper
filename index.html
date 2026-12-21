@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://sfsekvamrybopgdbcvqr.supabase.co wss://sfsekvamrybopgdbcvqr.supabase.co https://cdn.jsdelivr.net; img-src 'self' data: blob: https://sfsekvamrybopgdbcvqr.supabase.co; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; media-src 'self' blob:; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f6f1e9">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="롤링페이퍼">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 롤링페이퍼</title>
+<meta name="claude:search" content="친구들이 해마다 한 편씩 쓰는 롤링페이퍼를 모아 두는 곳. 연도 탭을 고르면 친구 이름별로 글의 첫머리나 한 줄 요약이 보이고, 누르면 그 친구의 글 전체를 읽는다. 키보드나 말로 쓴 글은 손글씨처럼 써지고(옛 글에서 글자를 떼어 둔 친구는 그 친구의 진짜 글씨로), 종이에 쓴 글의 사진이나 스캔본(PDF)을 올리거나 화면에 직접 쓸 수도 있다. 새로 쓰는 글에는 사진을 한 장 붙여 올리고, 그 사진은 종이에 테이프로 붙인 것처럼 글 위에 놓인다. 같은 때에 페이지를 연 친구가 쓰는 글은 그 친구 필체로 실시간으로 보인다. 초록 커팅매트 위에 해마다 색이 다른 색지가 놓인 모습이다. 연말 편지 모음, 우정 기록장이라고도 부를 수 있다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Gamja+Flower&family=Gowun+Dodum&family=Hi+Melody&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+/* 설계(B · 포근한 종이): 따뜻한 종이색 바탕 위에 얇은 선의 둥근 카드를 놓는다. 꾸밈은 덜고 손글씨가 주인공.
+   글자는 Pretendard(없으면 기기 고딕), 해 숫자만 손글씨체. 포인트 색은 짙은 초록 하나. 화면 전체가 종이라 테마는 하나로 고정한다. */
+:root{--bg:#f6f1e9;--card:#fffdf8;--sheet:#fffefa;--line:#e6dccb;--line2:#d6c9b3;--ink:#2b2a26;--muted:#736c5f;--soft:#9a917f;
+  --accent:#2f6b4f;--accent-soft:rgba(47,107,79,.1);--live:#2f9e5b;--warn:#b4532a;
+  --paper:var(--sheet);--label:var(--card);--mat:var(--bg);--on-mat:var(--ink);--hl:var(--accent);
+  --display:"Gaegu","Pretendard Variable","Pretendard",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --ui:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);letter-spacing:-.005em;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* 웹앱: 들어오는 문과 설정 창의 웹앱 칸 */
+.gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px 18px;background:var(--bg);overflow:auto}
+.gate[hidden]{display:none}
+html.gated, html.gated body{overflow:hidden}
+.gate-card{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 24px 24px;box-shadow:0 14px 40px rgba(60,45,20,.08)}
+.gate-brand{margin:0 0 4px;color:var(--muted);font:600 14px/1.4 var(--ui)}
+.gate-title{margin:0 0 12px;font:400 36px/1.15 var(--display);color:var(--ink)}
+.gate-text{margin:0 0 18px;color:var(--ink);font:400 15.5px/1.65 var(--ui)}
+.gate-err{margin:0 0 14px;padding:11px 13px;border-radius:12px;background:rgba(180,83,42,.08);color:var(--warn);font:600 14px/1.55 var(--ui)}
+.gate-err[hidden]{display:none}
+.gate-form{display:grid;gap:8px}
+.gate-form input{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line2);border-radius:14px;background:#fff;font:400 15px/1.4 var(--ui);color:var(--ink)}
+.gate-form input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.gate-form .primary{min-height:50px;font-size:16px}
+.gate-help{margin:16px 0 0}
+.web-tools{border-top:1px solid var(--line);padding-top:18px}
+.web-tools[hidden]{display:none}
+.web-me{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 6px}
+.web-me-text{margin:0;font:600 15.5px/1.5 var(--ui);color:var(--ink)}
+.web-gap{display:block;margin-top:20px}
+.web-links{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.web-links li{border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px 12px}
+.web-link-row{display:flex;align-items:center;gap:10px}
+.web-link-name{font:700 15px/1.3 var(--ui);color:var(--ink)}
+.web-link-state{flex:1;min-width:0;color:var(--soft);font:400 13px/1.3 var(--ui)}
+.web-link-row .mini{flex:none}
+.web-link-pane{display:flex;gap:6px;margin-top:10px}
+.web-link-pane input{flex:1;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);font:400 12.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}
+.web-link-pane .outline{min-height:40px;padding:0 14px}
+.web-links .fine{margin:8px 0 0}
+.web-err{color:var(--warn)!important}
+.web-file{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;margin-top:10px;cursor:pointer}
+.web-file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+  <main class="gate-card">
+    <p class="gate-brand">우리 롤링페이퍼</p>
+    <h1 class="gate-title">받은 링크로 들어와요</h1>
+    <p class="gate-text">카톡으로 받은 내 링크를 누르면 바로 내 이름으로 들어와요. 가입이나 비밀번호는 없어요.</p>
+    <p class="gate-err" id="gateErr" role="alert" hidden></p>
+    <form class="gate-form" id="gateForm" autocomplete="off">
+      <label class="lab" for="gateLink">받은 링크 붙여 넣기</label>
+      <input id="gateLink" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…#join=…">
+      <button type="submit" class="primary" id="gateGo">들어가기</button>
+    </form>
+    <p class="fine gate-help">홈 화면에 추가한 앱에서 링크가 바로 열리지 않으면, 받은 링크를 복사해서 여기에 붙여 넣어 주세요.</p>
+  </main>
+</div>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(760px,100%);margin:0 auto;padding:12px 18px 4px}
+.brand{margin:0;font:600 15px/1.2 var(--ui);color:var(--muted);white-space:nowrap}
+.ghost{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:13.5px;font-weight:500;white-space:nowrap;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}
+.ghost:hover{background:#fff;border-color:var(--line2)}
+.ghost[aria-disabled=true]{opacity:.35;pointer-events:none}
+</style>
+<header class="top">
+  <h1 class="brand">우리 롤링페이퍼</h1>
+  <button type="button" class="ghost" id="btnSettings">친구·설정</button>
+</header>
+
+<style>
+.main{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:18px}
+.wrap{width:min(760px,100%);margin:0 auto;padding:0 18px}
+/* 해: 밑줄 탭 */
+.stick{position:sticky;top:0;z-index:5;background:var(--bg)}
+.years{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.years::-webkit-scrollbar{display:none}
+.years button{flex:none;scroll-snap-align:start;min-height:44px;margin-bottom:-1px;padding:10px 1px 9px;border:0;border-bottom:2px solid transparent;background:none;color:var(--soft);font:500 15px/1 var(--ui);cursor:pointer;transition:color .15s,border-color .15s}
+.years button.has{color:var(--muted)}
+.years button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+/* 한 해의 목록 */
+.paper{position:relative;padding:22px 0 28px;color:var(--ink)}
+#dashPaper{min-height:62vh}
+.paper-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.year-title{margin:0;font:700 46px/1 var(--display);letter-spacing:.01em}
+.count{margin:0;font-size:13px;color:var(--muted)}
+.note{margin:12px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}
+/* 친구별 글 첫머리: 얇은 선의 둥근 카드 */
+.snips{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:18px}
+.snip{position:relative;display:block;min-width:0;padding:14px 16px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:inherit;text-decoration:none;transition:border-color .15s,background .15s}
+a.snip:hover{border-color:var(--line2);background:#fff}
+.snip-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.name{display:inline-block;line-height:1.2}
+.snip .name{font:700 15.5px/1.3 var(--ui)!important}
+.snip-meta{font-size:12px;color:var(--soft);white-space:nowrap}
+.snip-body{min-height:3.4em;overflow:hidden}
+.snip-sum{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--muted)}
+.chip{display:inline-block;margin-right:6px;padding:0 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600;line-height:1.75;vertical-align:1px}
+.snip-more{display:block;margin-top:8px;text-align:right;font-size:12.5px;font-weight:600;color:var(--accent)}
+.snip.empty{border-style:dashed;border-color:var(--line2);background:transparent}
+.snip.empty .snip-wait{display:block;font-size:13.5px;color:var(--soft)}
+.mini{margin-top:10px;min-height:36px;padding:6px 16px;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);font-size:13.5px;font-weight:600;cursor:pointer;transition:background .15s}
+.mini:hover{background:var(--accent-soft)}
+/* 사진으로 올린 글은 테이프로 붙인 조각처럼 */
+.taped{position:relative;margin:6px 4px 2px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.taped::before,.taped::after{content:"";position:absolute;top:-9px;width:54px;height:18px;background:rgba(240,226,190,.85)}
+.taped::before{left:-14px;transform:rotate(-24deg)}
+.taped::after{right:-14px;transform:rotate(21deg)}
+.taped img,.taped canvas{display:block;width:100%;height:118px;object-fit:cover;object-position:top}
+/* 글에 붙인 사진: 목록에서는 이름 줄 바로 아래, 자리 오른쪽에 작게 붙어 있다 */
+.pin{position:absolute;z-index:1;right:0;top:calc(100% + 6px);width:62px;padding:3px 3px 10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),0 6px 10px -6px rgba(0,0,0,.35);transform:rotate(var(--tilt,4deg));pointer-events:none}
+.pin::before{content:"";position:absolute;left:50%;top:-6px;width:32px;height:11px;margin-left:-16px;background:rgba(240,226,190,.9);transform:rotate(-5deg)}
+.pin img{display:block;width:100%;height:auto;aspect-ratio:var(--ar,1);object-fit:cover;background:#ece6da}
+/* 필체 엔진이 그린 글 */
+.hw{white-space:nowrap;font-kerning:none;-webkit-font-smoothing:antialiased}
+.hw-line{white-space:nowrap}
+.hw-gap{line-height:.55}
+.hw-c{display:inline-block;white-space:pre;opacity:var(--o,1);transform-origin:50% 72%}
+.hw-sp{display:inline-block;white-space:pre}
+/* 옛 글에서 떼어 낸 진짜 글씨: 글자마다 그림 한 장(--own)의 한 칸을 보여 준다. 칸 높이는 같고, 줄 가운데에 맞춰 놓는다 */
+.hw.own .hw-line{display:flex;align-items:center;height:var(--own-lh)}
+.hw.own .hw-gap{height:.6em}
+.hw.own .hw-c,.hw.own .hw-sp{flex:none}
+.hw-g{height:var(--own-h);background-image:var(--own);background-size:var(--own-size);background-repeat:no-repeat}
+.hw.own.mask .hw-g{background:currentColor;-webkit-mask-image:var(--own);mask-image:var(--own);-webkit-mask-size:var(--own-size);mask-size:var(--own-size);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.hw-f{font-size:var(--own-fb);line-height:1}
+/* v2: 윤곽을 다듬어 벡터로 바꾼 글꼴. 글꼴의 위·아래 높이가 같아서, 칸 높이를 줄 높이로 주면 줄 가운데가 칸 가운데에 온다 */
+.hw.own2 .hw-g{background:none;font-family:var(--own-font);font-size:1em;font-weight:400;font-style:normal;font-synthesis:none;letter-spacing:0;line-height:var(--own-h);text-align:left;overflow:visible}
+.hw.writing .hw-c{animation:write .3s both;animation-delay:calc(var(--i)*var(--step,22ms))}
+@keyframes write{from{opacity:0}}
+/* 같이 쓰기: 지금 이 롤링페이퍼를 연 친구들과 쓰는 중인 글 (저장되지 않는다) */
+.live-now{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--muted)}
+.live-now::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--live);animation:here 2s infinite}
+@keyframes here{0%{box-shadow:0 0 0 0 rgba(47,158,91,.5)}70%,100%{box-shadow:0 0 0 7px rgba(47,158,91,0)}}
+.live-badge{flex:none;display:inline-flex;align-items:center;gap:5px;margin-right:auto;padding:0 9px;border-radius:999px;background:rgba(47,158,91,.12);color:#24794a;font-size:11.5px;font-weight:700;line-height:1.8;white-space:nowrap}
+.live-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live);animation:here 2s infinite}
+.snip.live .snip-body,.snip.live .snip-sum,.snip.live .snip-wait,.snip.live .mini{display:none}
+.snip.live{border-color:rgba(47,158,91,.55);border-style:solid;background:var(--card)}
+.snip-live{min-height:3.4em;overflow:hidden}
+.snip-live .hw-line:last-child::after,.tg-line .hw-line:last-child::after{content:"";display:inline-block;flex:none;width:2px;height:1em;margin-left:4px;vertical-align:middle;background:currentColor;animation:caret 1.1s infinite}
+@keyframes caret{0%,49%{opacity:.75}50%,100%{opacity:0}}
+.together{display:grid;gap:2px;margin:8px 16px 0;padding:4px 12px;border-radius:12px;background:rgba(47,158,91,.08)}
+.tg-row{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;column-gap:8px;min-height:34px}
+.tg-name{font-size:13px;font-weight:700;white-space:nowrap}
+.tg-name::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--live);vertical-align:1px}
+.tg-state{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.tg-state:empty{display:none}
+.tg-row:has(.tg-state:empty){grid-template-columns:auto minmax(0,1fr)}
+.tg-line{min-width:0;height:34px;overflow:hidden}
+.live-note{margin-top:-4px}
+.live-note .text-btn{min-height:32px;margin-left:2px;padding:2px 6px;font-size:12.5px}
+/* 처음 온 사람: 나는 누구인지 고르기 */
+.claim{margin:14px 0 0;padding:14px 16px;border:1px solid rgba(47,107,79,.3);border-radius:16px;background:var(--accent-soft)}
+.claim-title{margin:0 0 3px;font-size:15px;font-weight:700}
+.claim-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.claim .mini{margin:0;background:var(--accent);color:#fff}
+.claim .mini:hover{background:#285c44}
+@media (prefers-reduced-motion:reduce){.live-now::before,.live-badge::before,.snip-live .hw-line:last-child::after,.tg-line .hw-line:last-child::after{animation:none}}
+</style>
+<main class="main" id="main">
+  <section id="dash" aria-labelledby="dashYear">
+    <div class="wrap stick"><div class="years" id="years" role="tablist" aria-label="연도"></div></div>
+    <div class="wrap">
+      <div class="paper" id="dashPaper">
+        <div class="paper-head">
+          <h2 class="year-title" id="dashYear">2026</h2>
+          <p class="count" id="dashCount"></p>
+        </div>
+        <p class="live-now" id="liveNow" role="status" hidden></p>
+        <div class="claim" id="claimCard" hidden>
+          <p class="claim-title">이 롤링페이퍼에서 나는 누구인가요?</p>
+          <p class="fine">처음 한 번만 고르면 돼요. 고른 뒤로는 이 Claude 계정으로 그 친구의 글만 쓸 수 있어요.</p>
+          <div class="claim-row"><button type="button" class="mini" id="btnClaim">나 고르기</button><button type="button" class="text-btn" id="btnSkipClaim" hidden>관리만 할게요</button></div>
+        </div>
+        <p class="note" id="dashNote" hidden></p>
+        <div class="snips" id="snips"></div>
+      </div>
+    </div>
+  </section>
+
+<style>
+.reader-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0}
+.hop{display:flex;gap:6px}
+#letterPaper{min-height:60vh;margin-top:2px;padding:24px 20px 26px;border:1px solid var(--line);border-radius:18px;background:var(--sheet)}
+.letter-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#letterName{margin:0;font-weight:400}
+#letterName .name{font:700 24px/1.2 var(--ui)!important}
+#letterMeta{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+#letterBody{position:relative;min-height:34vh;transition:padding-top .5s cubic-bezier(.3,.9,.3,1)}
+/* 글에 붙인 사진: 종이 위쪽에 테이프로 붙인 것처럼 글의 일부를 가린다. 누르면 테이프를 축으로 들춰지고,
+   글이 그만큼 아래로 내려가서(--gap) 들춘 사진에 가려지는 글자가 없다. */
+#letterBody.lifted{padding-top:var(--gap,56px)}
+.stuck{position:absolute;z-index:2;right:1%;top:0;width:min(48%,260px);margin:0;padding:7px 7px 30px;border:0;border-radius:2px;background:#fff;color:inherit;box-shadow:0 1px 2px rgba(0,0,0,.18),0 12px 22px -10px rgba(0,0,0,.35);transform:rotate(var(--tilt,3deg));transform-origin:50% 0;transition:transform .55s cubic-bezier(.3,.9,.3,1),box-shadow .55s;cursor:pointer}
+.stuck::before{content:"";position:absolute;left:50%;top:-11px;width:78px;height:24px;margin-left:-39px;background:rgba(240,226,190,.9);transform:rotate(-3deg)}
+.stuck img{display:block;width:100%;height:auto;aspect-ratio:var(--ar,1);object-fit:cover;background:#ece6da}
+.stuck .cap{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:12px;line-height:1.3;color:var(--soft)}
+.stuck.up{transform:perspective(2000px) rotate(var(--tilt,3deg)) rotateX(77deg);box-shadow:0 1px 2px rgba(0,0,0,.15),0 30px 26px -16px rgba(0,0,0,.3)}
+.shot{margin:0 0 14px;border-radius:6px;overflow:auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:zoom-in}
+.shot img{display:block;width:100%;height:auto}
+.shot.zoom{max-height:78vh;cursor:zoom-out}
+.shot.zoom img{width:240%;max-width:none}
+.inkpage{display:block;width:100%;height:auto;margin:0 0 14px;border-radius:6px;background:#fff}
+.plain{margin:8px 0 0;white-space:pre-wrap;font-size:15px;line-height:1.75}
+details.typed{margin-top:6px;font-size:14px}
+details.typed summary{min-height:40px;padding:8px 0;cursor:pointer;color:var(--muted)}
+.letter-sum{margin-top:24px;padding-top:14px;border-top:1px solid var(--line)}
+.letter-sum p{margin:6px 0 0;font-size:15px;line-height:1.6}
+.letter-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.outline{min-height:42px;padding:8px 16px;border:1px solid var(--line2);border-radius:999px;background:var(--card);color:var(--ink);font-size:14.5px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+.outline:hover{background:#fff}
+.outline:disabled{opacity:.5;cursor:default}
+.outline.danger{border-color:rgba(180,83,42,.45);color:var(--warn)}
+.outline.armed{background:var(--warn);border-color:var(--warn);color:#fff}
+.fine{margin:0;font-size:12.5px;line-height:1.55;color:var(--muted)}
+.paper .fine{margin-top:10px}
+.other{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 4px;font-size:13px;color:var(--muted)}
+.other a{display:inline-flex;align-items:center;min-height:36px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 14px/1 var(--ui);text-decoration:none}
+.other a[aria-current=page]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+</style>
+  <article id="reader" aria-labelledby="letterName" hidden>
+    <div class="wrap stick">
+      <div class="reader-nav">
+        <a class="ghost" id="btnBack" href="#y2026">‹ 목록</a>
+        <div class="hop">
+          <a class="ghost" id="btnPrev" href="#y2026">‹ 이전 친구</a>
+          <a class="ghost" id="btnNext" href="#y2026">다음 친구 ›</a>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="paper" id="letterPaper">
+        <header class="letter-head">
+          <h2 id="letterName"></h2>
+          <p id="letterMeta"></p>
+        </header>
+        <div id="letterBody"></div>
+        <div class="letter-sum" id="letterSum" hidden>
+          <span class="chip">한 줄 요약</span>
+          <p id="letterSumText"></p>
+        </div>
+        <div class="letter-tools" id="letterTools" hidden>
+          <button type="button" class="outline" id="btnAi">Claude에게 요약 맡기기</button>
+          <button type="button" class="outline danger" id="btnRemove">이 글 지우기</button>
+        </div>
+        <p class="fine" id="aiNote" hidden></p>
+      </div>
+      <nav class="other" id="otherYears" aria-label="이 친구의 다른 해"></nav>
+    </div>
+  </article>
+</main>
+
+<style>
+.bar{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 18px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.status{margin:0;min-height:1.4em;text-align:center;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.primary{min-height:50px;padding:10px 26px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:700 16px/1 var(--ui);white-space:nowrap;cursor:pointer;transition:background .15s,transform .1s}
+.primary:hover{background:#285c44}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.38;cursor:not-allowed;transform:none}
+.primary.wide{width:min(420px,100%)}
+</style>
+<footer class="bar">
+  <p class="status" id="status" role="status">롤링페이퍼를 불러오는 중…</p>
+  <button type="button" class="primary wide" id="btnWrite" disabled>글 올리기</button>
+</footer>
+
+<style>
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;background:rgba(43,42,38,.42)}
+.panel{display:flex;flex-direction:column;width:min(860px,100%);max-height:calc(100% - 12px);border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);box-shadow:0 -10px 34px rgba(0,0,0,.16)}
+.panel.tall{height:calc(100% - 12px)}
+.panel.narrow{width:min(560px,100%)}
+@media (min-width:720px) and (min-height:620px){.modal{align-items:center}.panel{border-radius:22px;max-height:calc(100% - 40px)}.panel.tall{height:calc(100% - 40px)}}
+.panel-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.panel-head h2{margin:0;text-align:center;font:700 16px/1.3 var(--ui);text-wrap:balance}
+.panel-head .primary{justify-self:end;min-height:38px;padding:8px 18px;font-size:14.5px}
+.text-btn{justify-self:start;min-height:44px;padding:8px 10px;border:0;background:none;color:var(--accent);font-size:14.5px;font-weight:600;cursor:pointer}
+.panel-head .text-btn{color:var(--muted);font-weight:500}
+/* 글 쓰는 창: 친구들 상태 (쓰는 중 / 보는 중 / 다 썼어요 / 아직) */
+.friends{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 16px 0}
+.friends::-webkit-scrollbar{display:none}
+.fr{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12.5px;white-space:nowrap}
+.fr-av{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#efe8dc;color:var(--muted);font-style:normal;font-size:11.5px;font-weight:700}
+.fr-name{font-weight:600}
+.fr-st{color:var(--soft)}
+.fr[data-state=writing]{border-color:rgba(47,158,91,.5);background:rgba(47,158,91,.08)}
+.fr[data-state=writing] .fr-av{background:var(--live);color:#fff;animation:here 2s infinite}
+.fr[data-state=writing] .fr-st{color:#24794a;font-weight:700}
+.fr[data-state=here] .fr-av{background:#fff;color:#24794a;box-shadow:inset 0 0 0 2px var(--live)}
+.fr[data-state=done] .fr-st{color:var(--accent)}
+.fr[data-state=done] .fr-st::before{content:"✓ "}
+.who{display:flex;flex-direction:column;gap:6px;padding:12px 16px 0}
+/* 올리는 방법: 한 줄 분할 단추 */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:12px 16px 0;padding:3px;border-radius:12px;background:#efe8dc}
+.tabs button{min-height:38px;padding:4px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(43,42,38,.12)}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:14px 16px;overflow:auto;-webkit-overflow-scrolling:touch}
+.pane>*{flex:none}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;padding:0;border:0}
+.lab{padding:0;font-size:12.5px;font-weight:600;color:var(--muted)}
+.lab small{margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600}
+textarea,input[type=text],input[type=number],select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:16px;line-height:1.5;resize:none;transition:border-color .15s,box-shadow .15s}
+textarea:focus,input[type=text]:focus,input[type=number]:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+/* 말로 쓰기: 받아쓰기를 쓸 수 있는 곳에서는 마이크 단추를, 그 밖의 전화기·패드에서는 키보드의 마이크를 쓰라는 안내를 보여 준다 */
+.voice-row{display:flex;align-items:center;gap:10px;margin-top:-6px}
+.voice-row .fine{flex:1;min-width:0}
+.voice-row .fine.heard{color:var(--ink)}
+.mic{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
+.mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.mic[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.mic[aria-pressed=true] svg{animation:listen 1.3s ease-in-out infinite}
+@keyframes listen{50%{opacity:.3}}
+.voice{display:none;margin-top:-8px}
+@media (pointer:coarse){.voice{display:block}}
+.preview{display:grid;place-items:start;min-height:120px;padding:16px 16px 18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--sheet)}
+.preview .hint{place-self:center}
+#previewInner{width:100%;min-width:0}
+.hint{margin:0;text-align:center;font-size:13.5px;line-height:1.6;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:46px;padding:4px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font-size:25px;line-height:1;cursor:pointer;transition:border-color .15s,background .15s}
+.chips.small button{min-height:40px;padding:4px 16px;border-radius:999px;font-size:14.5px}
+.chips button.own{font-size:15px;font-weight:700}
+.chips button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);color:var(--ink)}
+.chips button:disabled{opacity:.42;cursor:not-allowed}
+.chips button.taken{text-decoration:line-through;text-decoration-color:var(--soft)}
+.chips button.armed{border-color:var(--accent);background:var(--accent);color:#fff}
+.dots{display:flex;flex-wrap:wrap;gap:10px}
+.dots button{width:38px;height:38px;padding:0;border:2px solid rgba(43,42,38,.12);border-radius:50%;background:var(--c);cursor:pointer}
+.dots button[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--accent)}
+.range-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+/* 종이에 써서 (사진, 스캔본) */
+.pick{position:relative;display:flex;align-items:center;justify-content:center;min-height:64px;border:1.5px dashed var(--line2);border-radius:14px;background:#fff;font-size:15px;font-weight:600;color:var(--accent);cursor:pointer}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.pick.busy{border-style:solid;color:var(--muted);cursor:progress}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.photos li{position:relative;border-radius:10px;overflow:hidden;background:#eee;aspect-ratio:3/4}
+.photos img{display:block;width:100%;height:100%;object-fit:cover}
+.photos button{position:absolute;right:4px;top:4px;min-width:40px;min-height:40px;border:0;border-radius:10px;background:rgba(43,42,38,.78);color:#fff;font-size:13px;cursor:pointer}
+.photos span{position:absolute;left:6px;bottom:4px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.9);font-size:12px}
+/* 글에 붙일 사진 (2026년 글부터는 꼭 한 장) */
+.pic-row{display:flex;align-items:center;gap:4px;margin-bottom:10px}
+.pic-pick{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:62px;padding:6px 12px 6px 14px;border:1.5px dashed var(--line2);border-radius:14px;background:#fff;cursor:pointer}
+.pic-pick input{position:absolute;width:1px;height:1px;opacity:0}
+.pic-pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.pic-pick.has{border-style:solid;border-color:var(--line)}
+.pic-pick.need{border-color:rgba(180,83,42,.6);background:#fff7f1}
+.pic-pick.off{cursor:default;opacity:.75}
+.pic-thumb{position:relative;flex:none;width:38px;height:46px;padding:3px 3px 9px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transform:rotate(-5deg)}
+.pic-thumb::before{content:"";position:absolute;left:50%;top:-5px;width:22px;height:9px;margin-left:-11px;background:rgba(240,226,190,.95);transform:rotate(-6deg)}
+.pic-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.pic-thumb i{display:block;width:100%;height:100%;background:repeating-linear-gradient(135deg,#ece6da 0 5px,#f6f2ea 5px 10px)}
+.pic-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pic-text b{font-size:15px;font-weight:600;line-height:1.35}
+.pic-text b small{margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;vertical-align:1px}
+.pic-text .fine{margin:0}
+/* 화면에 직접 */
+#paneInk{overflow:hidden}
+.pad-wrap{position:relative;flex:1 1 auto;min-height:180px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--sheet)}
+#pad{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad-wrap .hint{position:absolute;left:0;right:0;top:42%;padding:0 20px;pointer-events:none}
+.pad-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.pad-tools .dots{gap:8px}
+.pad-tools .dots button{width:32px;height:32px}
+.sizes{display:flex;gap:6px}
+.sizes button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.sizes button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.sizes i{display:block;border-radius:50%;background:var(--ink)}
+.pager{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:14px;white-space:nowrap}
+.outline.sm{min-height:38px;padding:4px 12px;font-size:14px}
+.sum-row{padding:10px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.panel.inking .who,.panel.inking .sum-row .lab{display:none}
+.panel.inking .pane{padding-top:10px;gap:10px}
+.panel.inking .friends{padding-top:6px}
+.panel.inking .fr{min-height:28px}
+.panel.inking .fr-av{width:22px;height:22px;font-size:11px}
+.panel.inking .tabs{margin-top:8px}
+@media (min-width:720px){.sum-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}.sum-row .pic-row{margin-bottom:0}}
+/* 친구 명단 */
+.roster{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.roster li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:6px;align-items:center}
+.roster .outline{min-height:44px;padding:6px 12px;font-size:14px}
+.roster .tie{grid-column:1/-1;display:flex;align-items:center;gap:4px;margin-top:-2px}
+.roster .tie:empty{display:none}
+.roster .tie .text-btn{min-height:32px;padding:2px 6px;font-size:12.5px}
+.roster .tie .text-btn.armed{color:var(--warn);font-weight:700}
+</style>
+<div class="modal" id="compose" hidden>
+  <div class="panel tall" role="dialog" aria-modal="true" aria-labelledby="composeTitle">
+    <div class="panel-head">
+      <button type="button" class="text-btn" id="btnCancel">닫기</button>
+      <h2 id="composeTitle">글 올리기</h2>
+      <button type="button" class="primary" id="btnPost" disabled>올리기</button>
+    </div>
+    <div class="friends" id="friends" aria-label="친구들 상태"></div>
+    <div class="together" id="together" role="status" aria-label="지금 같이 쓰는 친구" hidden></div>
+    <div class="who" id="whoBox">
+      <span class="lab" id="whoLab">누구의 글인가요</span>
+      <div class="chips small" id="whoChips" role="group" aria-labelledby="whoLab"></div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="올리는 방법">
+      <button type="button" role="tab" id="tabTyped" aria-selected="true" aria-controls="paneTyped">키보드·말로</button>
+      <button type="button" role="tab" id="tabPhotos" aria-selected="false" aria-controls="panePhotos">종이에 써서</button>
+      <button type="button" role="tab" id="tabInk" aria-selected="false" aria-controls="paneInk">화면에 직접</button>
+    </div>
+    <div class="pane" id="paneTyped" role="tabpanel" aria-labelledby="tabTyped">
+      <label class="field"><span class="lab">글</span>
+        <textarea id="text" rows="8" maxlength="6000" placeholder="한 해 동안 있었던 일, 친구들에게 하고 싶은 말을 적어 보세요."></textarea></label>
+      <p class="fine live-note" id="liveNote" hidden><span id="liveNoteText"></span> <button type="button" class="text-btn" id="btnLive" aria-pressed="false">나만 보기</button></p>
+      <div class="voice-row" id="voiceRow" hidden>
+        <button type="button" class="outline mic" id="btnMic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span id="micText">말로 쓰기</span></button>
+        <p class="fine" id="voiceLive"></p>
+      </div>
+      <p class="fine voice" id="voiceHint">말로 쓰려면 키보드의 마이크 단추를 누르고 말하면 돼요. 받아 적힌 글은 여기서 바로 고칠 수 있어요.</p>
+      <div class="preview" id="preview">
+        <p class="hint" id="previewHint">글을 쓰면 손글씨로 미리 보여요</p>
+        <div id="previewInner"></div>
+      </div>
+      <fieldset class="field"><legend class="lab">필체</legend><div class="chips" id="handChips"></div></fieldset>
+      <fieldset class="field"><legend class="lab">펜 색</legend><div class="dots" id="inkDots"></div></fieldset>
+      <div class="field">
+        <label class="lab" for="neat">글씨 모양</label>
+        <div class="range-row"><span>또박또박</span><input type="range" id="neat" min="0" max="100" step="5" value="50"><span>자유롭게</span></div>
+        <button type="button" class="text-btn" id="btnReroll">같은 글, 다르게 써 보기</button>
+      </div>
+      <p class="fine" id="handNote">지금 필체는 임시예요. 옛 롤링페이퍼에서 글자를 떼어 내면 각자의 진짜 글씨로 바뀝니다.</p>
+    </div>
+    <div class="pane" id="panePhotos" role="tabpanel" aria-labelledby="tabPhotos" hidden>
+      <p class="fine" id="photoHelp">종이에 직접 쓴 글을 사진으로 찍거나 스캔해서 올려요.</p>
+      <label class="pick" id="photoPick"><input type="file" id="photoInput" accept="image/*,application/pdf" multiple><span id="photoPickText">사진이나 스캔본 고르기</span></label>
+      <ol class="photos" id="photoList"></ol>
+    </div>
+    <div class="pane" id="paneInk" role="tabpanel" aria-labelledby="tabInk" hidden>
+      <div class="pad-wrap">
+        <canvas id="pad" aria-label="손으로 쓰는 종이"></canvas>
+        <p class="hint" id="padHint">여기에 직접 써 보세요.<br>한 장을 다 채우면 다음 장으로 넘기면 돼요.</p>
+      </div>
+      <div class="pad-tools">
+        <div class="dots" id="penDots" role="group" aria-label="펜 색"></div>
+        <div class="sizes" id="penSizes" role="group" aria-label="펜 굵기"></div>
+        <button type="button" class="text-btn" id="btnUndo">한 획 되돌리기</button>
+        <div class="pager">
+          <button type="button" class="outline sm" id="btnSheetPrev" aria-label="앞 장으로">‹</button>
+          <span id="sheetNo">1 / 1장</span>
+          <button type="button" class="outline sm" id="btnSheetNext">다음 장 ›</button>
+        </div>
+      </div>
+    </div>
+    <div class="sum-row">
+      <div class="pic-row" id="picRow" hidden>
+        <label class="pic-pick" id="picPick"><input type="file" id="picInput" accept="image/*">
+          <span class="pic-thumb" id="picThumb" aria-hidden="true"><i></i></span>
+          <span class="pic-text"><b><span id="picTitle">붙일 사진 고르기</span><small id="picBadge">필수</small></b><span class="fine" id="picNote"></span></span>
+        </label>
+        <button type="button" class="text-btn" id="btnPicRemove" hidden>빼기</button>
+      </div>
+      <label class="field"><span class="lab">한 줄 요약 <small>선택</small></span>
+        <input type="text" id="summary" maxlength="80" autocomplete="off" placeholder="비워 두면 목록에 글 첫머리가 보여요"></label>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="settings" hidden>
+  <div class="panel narrow" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="panel-head">
+      <span></span>
+      <h2 id="settingsTitle">친구와 설정</h2>
+      <button type="button" class="primary" id="btnSettingsClose">완료</button>
+    </div>
+    <div class="pane">
+      <fieldset class="field" id="meField"><legend class="lab">나는 누구인가요</legend><div class="chips small" id="meChips"></div><p class="fine" id="meNote"></p></fieldset>
+      <section class="field web-tools" id="webTools" hidden></section>
+      <p class="fine" id="rosterNote" hidden>친구 명단과 필체, 처음 쓴 해는 롤링페이퍼 주인이 관리해요.</p>
+      <div class="field" id="rosterField">
+        <span class="lab">친구 명단과 필체</span>
+        <ul class="roster" id="roster"></ul>
+        <button type="button" class="outline" id="btnAddMember">친구 추가</button>
+      </div>
+      <label class="field" id="firstYearField"><span class="lab">롤링페이퍼를 처음 쓴 해</span>
+        <input type="number" id="firstYear" inputmode="numeric" min="1990" max="2100"></label>
+      <div class="field" id="sampleRow" hidden>
+        <p class="fine">지금 들어 있는 글 <b id="sampleCount">0</b>편과 친구 이름은 예시예요. 이름을 바꾸고, 진짜 글을 올리기 전에 예시 글을 지우면 됩니다.</p>
+        <button type="button" class="outline" id="btnClearSamples">예시 글 모두 지우기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.toast{position:fixed;left:50%;bottom:128px;z-index:200;max-width:min(90%,420px);padding:11px 18px;border-radius:14px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+</style>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/engine.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supa.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

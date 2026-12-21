@@ -1,0 +1,4 @@
+이 폴더의 파일은 다른 사람이 만든 공개 라이브러리입니다.
+
+- supabase.js: @supabase/supabase-js 2.121.0, MIT License, https://github.com/supabase/supabase-js
+- jszip.min.js: JSZip 3.10.1, MIT License (또는 GPLv3), https://github.com/Stuk/jszip
