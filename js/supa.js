@@ -350,9 +350,10 @@
       },
       upload: function (blob, where) {
         if (!where || !MEMBER.test(String(where.member)) || !(where.year >= 1990 && where.year <= 2300)) return Promise.reject({ code: 'refused', message: 'where' });
-        var type = blob && blob.type || 'image/jpeg', ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+        var type = blob && /^image\/(jpeg|png|webp)$/.test(blob.type) ? blob.type : 'image/jpeg', ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+        if (!blob || blob.type !== type) blob = new Blob([blob], { type: type });   // 종류가 빈 그림은 서버가 받지 않는다
         var path = (where.year | 0) + '/' + where.member + '/' + rid() + '.' + ext;
-        return q(sb.storage.from('photos').upload(path, blob, { contentType: type === 'image/png' || type === 'image/webp' ? type : 'image/jpeg', cacheControl: '31536000', upsert: false }))
+        return q(sb.storage.from('photos').upload(path, blob, { contentType: type, cacheControl: '31536000', upsert: false }))
           .then(function () { return sign([path]); })
           .then(function () { return { id: path }; });
       },
@@ -599,29 +600,37 @@
       var zip = await window.JSZip.loadAsync(file);
       var man = JSON.parse(await zip.file('manifest.json').async('string'));
       if (!man || man.kind !== 'rolling-paper-data' || !Array.isArray(man.entries)) throw new Error('이 파일은 옮길 자료가 아니에요.');
-      var photos = (man.photos || []).filter(isPhoto), done = 0, failed = [];
-      var next = 0;
+      var photos = (man.photos || []).filter(isPhoto), done = 0, failed = [], lastErr = '', there = {};
+      say('이미 올라간 사진을 살펴보는 중…');
+      for (var c = 0; c < photos.length; c += 100) {          // 지난번에 올라간 사진은 다시 올리지 않는다
+        var chk = await sb.storage.from('photos').createSignedUrls(photos.slice(c, c + 100), 60);
+        (chk && chk.data || []).forEach(function (x) { if (x && x.path && !x.error && (x.signedUrl || x.signedURL)) there[x.path] = 1; });
+      }
+      var todo = photos.filter(function (p) { return !there[p]; }), skipped = photos.length - todo.length, next = 0, stop = false;
       async function worker() {
-        while (next < photos.length) {
-          var p = photos[next++], f = zip.file('photos/' + p);
+        while (next < todo.length && !stop) {
+          var p = todo[next++], f = zip.file('photos/' + p);
           if (!f) { failed.push(p); continue; }
-          var blob = await f.async('blob');
-          var r = await sb.storage.from('photos').upload(p, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: true });
-          if (r.error) { r = await sb.storage.from('photos').upload(p, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: true }); }
-          if (r.error) failed.push(p);
+          var type = /\.png$/.test(p) ? 'image/png' : /\.webp$/.test(p) ? 'image/webp' : 'image/jpeg';
+          var blob = new Blob([await f.async('arraybuffer')], { type: type });   // zip 에서 꺼낸 그림에는 종류가 없어서 붙여 준다
+          var r = await sb.storage.from('photos').upload(p, blob, { contentType: type, cacheControl: '31536000', upsert: true });
+          if (r.error && !/mime|type/i.test(String(r.error.message))) r = await sb.storage.from('photos').upload(p, blob, { contentType: type, cacheControl: '31536000', upsert: true });
+          if (r.error) { failed.push(p); lastErr = String(r.error.message || ''); }
           done++;
-          say('사진 ' + done + '/' + photos.length + '장 올리는 중…');
+          if (failed.length >= 6 && failed.length === done) stop = true;   // 처음부터 계속 막히면 178장을 다 기다리지 않는다
+          say('사진 ' + (skipped + done) + '/' + photos.length + '장 올리는 중…');
         }
       }
       await Promise.all([worker(), worker(), worker()]);
+      if (stop) throw new Error('서버가 사진을 받지 않아요. 잠시 뒤 다시 골라 주세요.' + (lastErr ? ' (' + lastErr.slice(0, 80) + ')' : ''));
       if (failed.length) throw new Error('사진 ' + failed.length + '장을 올리지 못했어요. 다시 골라 주시면 남은 것만 이어서 올려요.');
       var hands = (man.hands || []).filter(function (n) { return /^[\w.-]+\.(json|woff2)$/.test(n); });
       for (var i = 0; i < hands.length; i++) {
         var hf = zip.file('hands/' + hands[i]);
         if (!hf) continue;
         say('필체 ' + (i + 1) + '/' + hands.length + ' 올리는 중…');
-        var type = /\.json$/.test(hands[i]) ? 'application/json' : 'font/woff2';
-        var hr = await sb.storage.from('hands').upload(hands[i], await hf.async('blob'), { contentType: type, cacheControl: '3600', upsert: true });
+        var htype = /\.json$/.test(hands[i]) ? 'application/json' : 'font/woff2';
+        var hr = await sb.storage.from('hands').upload(hands[i], new Blob([await hf.async('arraybuffer')], { type: htype }), { contentType: htype, cacheControl: '3600', upsert: true });
         if (hr.error) throw new Error('필체 파일을 올리지 못했어요. 다시 골라 주세요.');
       }
       for (var j = 0; j < man.entries.length; j += 20) {
