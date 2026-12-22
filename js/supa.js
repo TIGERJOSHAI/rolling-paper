@@ -415,9 +415,14 @@
   }
 
   /* ---------- 7. 말로 쓰기 (브라우저 받아쓰기) — window.claude.use('dictation') 모양 ---------- */
+  function iosNoSpeech() {                           // 아이폰에서는 사파리(와 홈 화면 앱)만 받아쓰기가 된다. 카톡 같은 앱 안 브라우저는 단추만 있고 안 된다
+    var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    if (!ios || navigator.standalone === true) return false;
+    return !/Safari\//.test(ua) || /CriOS|FxiOS|EdgiOS|OPiOS|KAKAOTALK|NAVER|Line\/|Instagram|FBAN|FBAV|DaumApps|Whale/i.test(ua);
+  }
   function createDictation() {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return null;
+    if (!SR || iosNoSpeech()) return null;            // 단추를 숨기면 키보드의 마이크로 받아쓰면 된다
     var rec = null, state = 'idle', hs = { partial: [], final: [], state: [] };
     function set(st, reason) { state = st; hs.state.forEach(function (h) { try { h(reason ? { state: st, reason: reason } : { state: st }); } catch (e) {} }); }
     function why(err) {
