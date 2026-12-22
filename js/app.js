@@ -18,7 +18,9 @@
     return e;
   }
 
-  var THIS_YEAR = new Date().getFullYear();
+  var NOW = new Date();
+  var LATE = NOW.getMonth() < 3;                     // 1~3월: 지난해 롤링페이퍼를 마무리하는 기간
+  var THIS_YEAR = NOW.getFullYear() - (LATE ? 1 : 0);   // '올해' 롤링페이퍼: 그해 1월부터 다음 해 3월 31일까지 쓰고 고칠 수 있다 (서버 규칙도 같다)
   var PEN_SIZES = [1.4, 2.2, 3.6];
   var PREFS_KEY = 'rollingpaper.prefs.v2';
   var MAX_PHOTOS = 8, MAX_SHEETS = 12, MAX_TEXT = 6000, PDF_MAX = 60 * 1024 * 1024;
@@ -667,6 +669,7 @@
     if (!confirmed()) return slow ? '연결이 늦어요. 보이는 내용이 최신이 아닐 수 있어요.' : '롤링페이퍼를 불러오는 중…';
     if (noWrite()) return '읽기만 할 수 있는 롤링페이퍼예요.';
     if (!yearOpen(route.year)) return '지난 해 글은 볼 수만 있어요. 고치거나 지울 수 없어요.';
+    if (LATE) return '늦게 쓰는 친구를 위해 ' + THIS_YEAR + '년 롤링페이퍼는 3월 31일까지 쓰고 고칠 수 있어요.';
     return '함께 쓰는 롤링페이퍼예요. 올린 글은 바로 저장됩니다.';
   }
   function writeTarget() {                         // 아래쪽 단추가 열 글: 보고 있는 친구(쓸 수 있으면) 또는 나
