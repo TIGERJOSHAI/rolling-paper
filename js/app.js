@@ -760,9 +760,6 @@
     if (!own && draft.hand === 'own') draft.hand = who ? who.hand : 'pen';
     $('hand-own').hidden = !own;
     if (own) $('hand-own').textContent = who.name + ' 글씨';
-    $('handNote').textContent = own
-      ? who.name + ' 님은 옛 롤링페이퍼에서 떼어 낸 진짜 글씨를 시험하고 있어요. 아직 없는 글자는 임시 필체로 채워져요.'
-      : '지금 필체는 임시예요. 옛 롤링페이퍼에서 글자를 떼어 내면 각자의 진짜 글씨로 바뀝니다.';
     pressGroup($('handChips'), draft.hand);
     pressGroup($('inkDots'), draft.ink);
     pressGroup($('penDots'), prefs.penColor);
